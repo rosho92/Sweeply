@@ -97,9 +97,21 @@ final class DiskMap: ObservableObject {
     @Published private(set) var unreadableCount = 0
     /// Snapshots, swap and purgeable figures from the last whole-disk scan.
     @Published private(set) var hiddenInfo: HiddenSpaceInfo?
+    /// When the map on screen was made. Nil until there is one.
+    @Published private(set) var lastScanned: Date?
+    /// Items the previous scan looked at, so a refresh can show how far along it is.
+    @Published private(set) var expectedCount = 0
 
     nonisolated static let ringCount = 5
     private var task: Task<Void, Never>?
+    /// Bumped by every scan or load, so results from one that was replaced are dropped.
+    private var scanID = 0
+    /// Items moved to the Trash while a refresh was running, so the refreshed
+    /// map doesn't bring them back.
+    private var trashedDuringScan: [String] = []
+
+    /// True while a fresh scan runs behind a map that's already on screen.
+    var isRefreshing: Bool { isScanning && root != nil }
 
     /// The name shown for the scanned root, e.g. "Macintosh HD" for the whole disk.
     var rootName: String { Self.displayName(for: rootURL) }
@@ -111,8 +123,19 @@ final class DiskMap: ObservableObject {
         return url.lastPathComponent
     }
 
-    func startIfNeeded() {
-        if root == nil && !isScanning { scan() }
+    /// Called each time the Drive Diver window is shown. Puts the last saved
+    /// map on screen straight away (if there is one), then refreshes it in
+    /// the background with a visible "Refreshing…" bar.
+    func windowOpened() {
+        refreshAccess()
+        if isScanning { return }
+        if root == nil {
+            loadSavedThenScan()
+        } else if let last = lastScanned, Date().timeIntervalSince(last) < 60 {
+            return   // scanned moments ago, nothing new to find
+        } else {
+            scan()
+        }
     }
 
     func setScope(_ newScope: MapScope) {
@@ -123,9 +146,46 @@ final class DiskMap: ObservableObject {
         case .folder: chooseFolder(); return
         }
         scope = newScope
+        clearMap()
+        loadSavedThenScan()
+    }
+
+    private func clearMap() {
         root = nil
+        hiddenInfo = nil
+        unreadableCount = 0
+        lastScanned = nil
+        expectedCount = 0
         setFocus(nil)
-        scan()
+    }
+
+    /// Reads the saved map for this scope off the main thread, shows it, then
+    /// starts a fresh scan. With no saved map, this is just a normal scan.
+    private func loadSavedThenScan() {
+        task?.cancel()
+        scanID += 1
+        let id = scanID
+        isScanning = true
+        scannedCount = 0
+        scanningPath = ""
+        let scope = self.scope
+        let path = rootURL.path
+        task = Task.detached(priority: .userInitiated) {
+            let saved = MapStore.load(scope, rootPath: path)
+            let tree = saved?.tree.makeNode()
+            await MainActor.run { [weak self] in
+                guard let self, id == self.scanID else { return }
+                if let saved, let tree {
+                    self.root = tree
+                    self.hiddenInfo = saved.hiddenInfo
+                    self.unreadableCount = saved.unreadableCount
+                    self.lastScanned = saved.scannedAt
+                    self.expectedCount = saved.itemCount
+                    self.setFocus(tree)
+                }
+                self.scan()
+            }
+        }
     }
 
     /// Quietly re-reads the Full Disk Access state (it can change while Sweeply runs).
@@ -144,36 +204,100 @@ final class DiskMap: ObservableObject {
         }
     }
 
+    /// Maps the folder again. If a map is already on screen it stays there,
+    /// usable, until the new one is ready, and the scan runs at a lower
+    /// priority so the Mac stays responsive.
     func scan() {
         task?.cancel()
+        scanID += 1
+        let id = scanID
         hasFullDiskAccess = FullDiskAccess.isGranted()
         isScanning = true
         scannedCount = 0
-        unreadableCount = 0
-        hovered = nil
+        scanningPath = ""
+        trashedDuringScan = []
         message = nil
         let url = rootURL
+        let scope = self.scope
         let wholeDisk = scope == .disk
+        let inBackground = root != nil
         let progress: @Sendable (Int, String) -> Void = { [weak self] count, path in
             Task { @MainActor in
-                self?.scannedCount = count
-                self?.scanningPath = path
+                guard let self, self.scanID == id else { return }
+                self.scannedCount = count
+                self.scanningPath = path
             }
         }
-        task = Task.detached(priority: .userInitiated) {
+        task = Task.detached(priority: inBackground ? .utility : .userInitiated) {
             var builder = TreeBuilder(report: progress)
             let tree = builder.build(url, name: Self.displayName(for: url))
             if Task.isCancelled { return }
             let info = wholeDisk ? Self.addHiddenSpace(to: tree, volume: url) : nil
             let unreadable = builder.unreadable
+            let count = builder.count
+            let now = Date()
+            // Copy the tree for saving here, before the main thread can change it.
+            let saved: SavedMap? = scope == .folder ? nil
+                : SavedMap(rootPath: url.path, scannedAt: now, itemCount: count,
+                           unreadableCount: unreadable, hiddenInfo: info, tree: SavedNode(tree))
             await MainActor.run { [weak self] in
-                guard let self else { return }
-                self.root = tree
-                self.hiddenInfo = info
-                self.unreadableCount = unreadable
-                self.isScanning = false
-                self.setFocus(tree)
+                guard let self, id == self.scanID else { return }
+                self.install(tree, info: info, unreadable: unreadable, count: count, at: now, saved: saved)
             }
+        }
+    }
+
+    /// Swaps in a finished scan, keeping the person in the folder they had open.
+    private func install(_ tree: DiskNode, info: HiddenSpaceInfo?, unreadable: Int, count: Int, at date: Date, saved: SavedMap?) {
+        let openPath = breadcrumb.dropFirst().map(\.name)
+        root = tree
+        hiddenInfo = info
+        unreadableCount = unreadable
+        lastScanned = date
+        expectedCount = count
+        isScanning = false
+        var target = tree
+        for name in openPath {
+            guard let next = target.children.first(where: { $0.name == name }), next.canOpen else { break }
+            target = next
+        }
+        setFocus(target)
+
+        let trashed = trashedDuringScan
+        trashedDuringScan = []
+        for path in trashed {
+            if let node = Self.find(path, in: tree) { removeFromTree(node) }
+        }
+        if trashed.isEmpty, let saved {
+            MapStore.saveInBackground(saved, scope: scope)
+        } else {
+            saveCurrentMap()
+        }
+    }
+
+    /// Saves the map on screen, e.g. after something was moved to the Trash.
+    private func saveCurrentMap() {
+        guard scope != .folder, let root, let lastScanned else { return }
+        let saved = SavedMap(rootPath: rootURL.path, scannedAt: lastScanned, itemCount: expectedCount,
+                             unreadableCount: unreadableCount, hiddenInfo: hiddenInfo, tree: SavedNode(root))
+        MapStore.saveInBackground(saved, scope: scope)
+    }
+
+    /// The node for a cleaned path, following only the branch that leads to it.
+    private static func find(_ path: String, in tree: DiskNode) -> DiskNode? {
+        var node = tree
+        while true {
+            var match: DiskNode?
+            var exact = false
+            for child in node.children {
+                guard let url = child.url else { continue }
+                let p = TreeBuilder.cleanPath(url)
+                if p == path { match = child; exact = true; break }
+                if path.hasPrefix(p + "/") { match = child; break }
+            }
+            guard let next = match else { return nil }
+            if exact { return next }
+            node = next
         }
     }
 
@@ -218,9 +342,8 @@ final class DiskMap: ObservableObject {
             rootURL = url
             scope = url.path == "/" ? .disk
                 : (url.standardizedFileURL == FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL ? .home : .folder)
-            root = nil
-            setFocus(nil)
-            scan()
+            clearMap()
+            loadSavedThenScan()
         }
     }
 
@@ -303,6 +426,11 @@ final class DiskMap: ObservableObject {
         do {
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
             removeFromTree(node)
+            if isScanning {
+                trashedDuringScan.append(TreeBuilder.cleanPath(url))
+            } else {
+                saveCurrentMap()
+            }
             message = ("Moved “\(node.name)” (\(formatBytes(node.size))) to the Trash.", true)
         } catch {
             message = ("Couldn't move “\(node.name)”: \(error.localizedDescription)", false)
@@ -365,7 +493,7 @@ final class DiskMap: ObservableObject {
 /// can't read count as empty and are tallied in `unreadable`.
 struct TreeBuilder {
     let report: (Int, String) -> Void
-    private var count = 0
+    private(set) var count = 0
     private(set) var unreadable = 0
     private let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isVolumeKey, .totalFileAllocatedSizeKey]
 
@@ -468,16 +596,17 @@ struct DiskMapView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if map.root != nil { statusBar }
             if !map.hasFullDiskAccess && map.scope != .folder {
                 accessBanner
-            } else if map.unreadableCount > 0 && !map.isScanning {
+            } else if map.unreadableCount > 0 && map.root != nil {
                 Text("\(map.unreadableCount.formatted()) protected system folders couldn't be read. macOS keeps some folders closed to every app, so their space is counted under “System & hidden space”.")
                     .font(.caption).foregroundStyle(Theme.dim)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.bottom, 8)
             }
             Divider().overlay(Theme.stroke)
-            if let focus = map.focus, !map.isScanning {
+            if let focus = map.focus {
                 HStack(spacing: 0) {
                     ItemList(focus: focus)
                         .frame(width: 320)
@@ -492,7 +621,7 @@ struct DiskMapView: View {
         }
         .frame(minWidth: 900, minHeight: 600)
         .background(Theme.background)
-        .onAppear { map.refreshAccess(); map.startIfNeeded() }
+        .onAppear { map.windowOpened() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             map.refreshAccess()   // e.g. coming back from System Settings
         }
@@ -526,13 +655,40 @@ struct DiskMapView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            .disabled(map.isScanning)
             Button("Choose Folder…") { map.chooseFolder() }.buttonStyle(OutlineButtonStyle())
             Button("Rescan") { map.scan() }.buttonStyle(OutlineButtonStyle()).disabled(map.isScanning)
         }
         .padding(.horizontal, 16)
         .padding(.top, 34)      // room for the transparent title bar
         .padding(.bottom, 12)
+    }
+
+    /// When the map on screen was made, and whether a fresh one is on its way.
+    private var statusBar: some View {
+        HStack(spacing: 10) {
+            if map.isRefreshing {
+                ProgressView().controlSize(.small)
+                Text("Refreshing…").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
+                if map.expectedCount > 0 {
+                    ProgressView(value: min(0.99, Double(map.scannedCount) / Double(map.expectedCount)))
+                        .tint(Theme.accent)
+                        .frame(width: 160)
+                }
+                Text("\(map.scannedCount.formatted()) items checked").foregroundStyle(Theme.dim).monospacedDigit()
+                Spacer()
+                if let date = map.lastScanned {
+                    Text("Showing the map from \(Text(date, style: .relative)) ago until this finishes")
+                        .foregroundStyle(Theme.dim).lineLimit(1)
+                }
+            } else if let date = map.lastScanned {
+                Image(systemName: "clock").foregroundStyle(Theme.dim)
+                Text("Scanned \(Text(date, style: .relative)) ago").foregroundStyle(Theme.dim)
+                Spacer()
+            }
+        }
+        .font(.caption)
+        .padding(.horizontal, 16).padding(.vertical, 7)
+        .background(map.isRefreshing ? Theme.accent.opacity(0.10) : Color.clear)
     }
 
     private var accessBanner: some View {
@@ -561,7 +717,7 @@ struct DiskMapView: View {
                 .font(.caption).foregroundStyle(Theme.dim).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: 520)
             Text(map.scope == .disk
-                 ? "Mapping the whole disk can take a few minutes. Nothing is changed while it looks."
+                 ? "Mapping the whole disk can take a few minutes. Nothing is changed while it looks. Next time, Drive Diver opens straight away with this map and refreshes it in the background."
                  : "macOS may ask whether Sweeply can read folders like Documents or Desktop. Allow it to include them in the map.")
                 .font(.caption).foregroundStyle(Theme.dim).multilineTextAlignment(.center).frame(maxWidth: 420)
         }
