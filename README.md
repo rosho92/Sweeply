@@ -1,13 +1,28 @@
-# Sweeply
+<p align="center">
+  <img src="docs/header.svg" alt="Sweeply: see what's filling your Mac, and clear it out." width="100%">
+</p>
 
-A small, free cleanup app that lives in your Mac's menu bar.
+<p align="center">
+  A free cleanup app that lives in your Mac's menu bar.<br>
+  Open source, nothing to sign up for, and your data never leaves your Mac.
+</p>
 
-- **Cache Crusher** finds app caches, old logs, Trash, and Xcode, Simulator and npm leftovers, and shows how much space each one takes.
-- **Drive Diver** draws your whole disk as rings, so you can see what's big and click into it.
-- **RAM Rinse** shows what's using your memory and lets you quit heavy apps.
-- **Launch Lineup** shows what launches with your Mac.
+<p align="center">
+  <a href="https://github.com/rosho92/Sweeply/releases/latest"><img src="docs/download.svg" alt="Download Sweeply" height="48"></a>
+</p>
 
-<!-- Screenshots: add images to docs/ and link them here, e.g. ![Drive Diver](docs/drive-diver.png) -->
+<p align="center">
+  macOS 13 or later · Apple silicon and Intel · <a href="#install">How to install</a>
+</p>
+
+## Four tools, one menu bar icon
+
+| | |
+| :-- | :-- |
+| **Drive Diver** | Draws your whole disk as rings, so you can see what's big and click into it. |
+| **Cache Crusher** | Finds app caches, old logs, Trash, and Xcode, Simulator and npm leftovers, and shows how much space each one takes. |
+| **RAM Rinse** | Shows what's using your memory and lets you quit heavy apps. |
+| **Launch Lineup** | Shows what launches with your Mac. |
 
 ## Your data stays on your Mac
 
@@ -45,14 +60,18 @@ Full Disk Access lets Sweeply read protected folders so it can measure them. Not
 
 You need Apple's Command Line Tools (`xcode-select --install`). Full Xcode isn't required.
 
+> [!IMPORTANT]
+> **Run `bash make-signing-cert.sh` once before you build.** macOS treats each unsigned rebuild as a new app, so it forgets Full Disk Access. This script avoids that by creating a signing certificate that stays on your Mac. macOS will ask for your password.
+>
+> You don't need this if you downloaded Sweeply from the releases page.
+
 ```bash
 git clone https://github.com/rosho92/Sweeply.git
 cd Sweeply
+bash make-signing-cert.sh   # only needed once
 bash build.sh
 open Sweeply.app
 ```
-
-macOS treats each unsigned rebuild as a new app, so it forgets Full Disk Access. To avoid that, run `bash make-signing-cert.sh` once before building. It creates a signing certificate that stays on your Mac.
 
 ## License
 
