@@ -28,6 +28,8 @@
 
 Sweeply runs entirely on your Mac and never sends your data anywhere. It has no account, ads, tracking or update checks, and its code makes no internet connections at all. What it finds on your disk is only shown to you.
 
+If Drive Diver saves your last map so it can open faster, that file stays on your Mac too. It's in `~/Library/Application Support/Sweeply/`, it includes file and folder names, and you can delete it any time.
+
 You don't have to take that on trust: all the code is [here to read](Sources/Sweeply).
 
 ## Install
