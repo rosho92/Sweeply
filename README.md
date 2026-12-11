@@ -9,6 +9,12 @@ A small, free cleanup app that lives in your Mac's menu bar.
 
 <!-- Screenshots: add images to docs/ and link them here, e.g. ![Disk Map](docs/disk-map.png) -->
 
+## Your data stays on your Mac
+
+Sweeply runs entirely on your Mac and never sends your data anywhere. It has no account, ads, tracking or update checks, and its code makes no internet connections at all. What it finds on your disk is only shown to you.
+
+You don't have to take that on trust: all the code is [here to read](Sources/Sweeply).
+
 ## Install
 
 You need macOS 13 (Ventura) or later, on Apple silicon or Intel. You don't need Terminal.
@@ -33,7 +39,7 @@ Only override this warning for apps you trust. If you'd rather not, you can read
 - **The Disk Map only moves things to the Trash**, after asking, and only from inside your home folder. It won't touch your passwords, mail, messages, Safari or iCloud data.
 - **Clearing Time Machine snapshots can't be undone.** It only affects the local copies on your Mac, not your backup disk, and it asks first.
 
-Full Disk Access lets Sweeply read protected folders so it can measure them. It works without it, but the map will have gaps and the Trash may show as locked.
+Full Disk Access lets Sweeply read protected folders so it can measure them. Nothing it reads leaves your Mac. It works without it, but the map will have gaps and the Trash may show as locked.
 
 ## Build from source
 
