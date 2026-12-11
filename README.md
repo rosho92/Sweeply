@@ -2,12 +2,12 @@
 
 A small, free cleanup app that lives in your Mac's menu bar.
 
-- **Clean Up** finds app caches, old logs, Trash, and Xcode, Simulator and npm leftovers, and shows how much space each one takes.
-- **Disk Map** draws your whole disk as rings, so you can see what's big and click into it.
-- **Memory** shows what's using your memory and lets you quit heavy apps.
-- **Startup items** shows what launches with your Mac.
+- **Cache Crusher** finds app caches, old logs, Trash, and Xcode, Simulator and npm leftovers, and shows how much space each one takes.
+- **Drive Diver** draws your whole disk as rings, so you can see what's big and click into it.
+- **RAM Rinse** shows what's using your memory and lets you quit heavy apps.
+- **Launch Lineup** shows what launches with your Mac.
 
-<!-- Screenshots: add images to docs/ and link them here, e.g. ![Disk Map](docs/disk-map.png) -->
+<!-- Screenshots: add images to docs/ and link them here, e.g. ![Drive Diver](docs/drive-diver.png) -->
 
 ## Your data stays on your Mac
 
@@ -33,10 +33,10 @@ Only override this warning for apps you trust. If you'd rather not, you can read
 
 ## What it deletes, and what it doesn't
 
-- **It asks first.** Clean Up lists each category and its size, and nothing is removed until you confirm.
-- **Clean Up deletes permanently.** Caches, logs and developer leftovers don't go to the Trash, and the Trash category empties your Trash. Every category it finds is ticked to start with, so untick anything you want to keep.
+- **It asks first.** Cache Crusher lists each category and its size, and nothing is removed until you confirm.
+- **Cache Crusher deletes permanently.** Caches, logs and developer leftovers don't go to the Trash, and the Trash category empties your Trash. Every category it finds is ticked to start with, so untick anything you want to keep.
 - **Old Downloads are off by default.** If you turn them on, they're moved to the Trash, not deleted.
-- **The Disk Map only moves things to the Trash**, after asking, and only from inside your home folder. It won't touch your passwords, mail, messages, Safari or iCloud data.
+- **Drive Diver only moves things to the Trash**, after asking, and only from inside your home folder. It won't touch your passwords, mail, messages, Safari or iCloud data.
 - **Clearing Time Machine snapshots can't be undone.** It only affects the local copies on your Mac, not your backup disk, and it asks first.
 
 Full Disk Access lets Sweeply read protected folders so it can measure them. Nothing it reads leaves your Mac. It works without it, but the map will have gaps and the Trash may show as locked.

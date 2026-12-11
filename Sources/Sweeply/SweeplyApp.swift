@@ -63,7 +63,7 @@ enum AccessPrompt {
         if alert.runModal() == .alertFirstButtonReturn {
             FullDiskAccess.openSettings()
         } else {
-            // Don't nag at every login. The Disk Map still offers it.
+            // Don't nag at every login. Drive Diver still offers it.
             UserDefaults.standard.set(true, forKey: declinedKey)
         }
     }
@@ -135,7 +135,7 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Opens Sweeply's own windows (Clean Up, Memory, Disk Map) from the menu bar panel.
+/// Opens Sweeply's own windows (Cache Crusher, RAM Rinse, Drive Diver) from the menu bar panel.
 @MainActor
 enum Windows {
     private static var open: [String: NSWindow] = [:]

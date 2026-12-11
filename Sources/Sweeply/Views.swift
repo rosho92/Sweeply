@@ -19,7 +19,7 @@ struct DashboardView: View {
                 Tile(icon: "trash.fill", title: "Trash",
                      value: disk.trashBlocked ? "Locked" : (disk.hasScanned ? formatBytes(disk.trashBytes) : "…"),
                      tint: Theme.accent2) { openCleaner() }
-                Tile(icon: "memorychip.fill", title: "Memory",
+                Tile(icon: "memorychip.fill", title: "RAM Rinse",
                      value: "\(Int(system.memoryUsedFraction * 100))% · \(system.pressure.rawValue)",
                      tint: system.pressureColor) { openMemory() }
             }
@@ -32,13 +32,13 @@ struct DashboardView: View {
             .frame(height: 196)
 
             ZStack {
-                Button("Clean Up…") { openCleaner() }.buttonStyle(PrimaryButtonStyle())
+                Button("Cache Crusher…") { openCleaner() }.buttonStyle(PrimaryButtonStyle())
                 HStack {
                     Text("Sweeply").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.dim)
                     Spacer()
                     Menu {
-                        Button("Disk Map…") { openMap() }
-                        Button("Memory Details…") { openMemory() }
+                        Button("Drive Diver…") { openMap() }
+                        Button("RAM Rinse…") { openMemory() }
                         Button("Purge Disk Cache…") { system.purge() }
                         Divider()
                         Toggle("Launch at Login", isOn: Binding(
@@ -76,7 +76,8 @@ struct DashboardView: View {
                     Image(systemName: "internaldrive.fill").font(.system(size: 18)).foregroundStyle(Theme.dim)
                     Text(system.volumeName).font(.system(size: 19, weight: .semibold)).lineLimit(1)
                     Spacer()
-                    Button("Analyze") { openMap() }.buttonStyle(OutlineButtonStyle())
+                    Button("Drive Diver") { openMap() }.buttonStyle(OutlineButtonStyle())
+                        .fixedSize().help("See what's taking up space on your disk")
                 }
                 UsageBar(fraction: system.diskUsedFraction)
                 Text("\(formatBytes(system.volumeFree)) available of \(formatBytes(system.volumeTotal))")
@@ -89,7 +90,7 @@ struct DashboardView: View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Startup Items").font(.system(size: 16, weight: .semibold))
+                    Text("Launch Lineup").font(.system(size: 16, weight: .semibold))
                     Spacer()
                     Button("Manage") { startup.openLoginItemsSettings() }.buttonStyle(OutlineButtonStyle())
                 }
@@ -145,19 +146,19 @@ struct DashboardView: View {
     // MARK: windows
 
     private func openCleaner() {
-        Windows.show("cleaner", title: "Sweeply Clean Up", size: CGSize(width: 560, height: 620)) {
+        Windows.show("cleaner", title: "Sweeply Cache Crusher", size: CGSize(width: 560, height: 620)) {
             CleanerView().environmentObject(disk)
         }
     }
 
     private func openMemory() {
-        Windows.show("memory", title: "Sweeply Memory", size: CGSize(width: 520, height: 600)) {
+        Windows.show("memory", title: "Sweeply RAM Rinse", size: CGSize(width: 520, height: 600)) {
             MemoryDetailView().environmentObject(system)
         }
     }
 
     private func openMap() {
-        Windows.show("map", title: "Sweeply Disk Map", size: CGSize(width: 1040, height: 680)) {
+        Windows.show("map", title: "Sweeply Drive Diver", size: CGSize(width: 1040, height: 680)) {
             DiskMapView().environmentObject(map)
         }
     }
@@ -179,6 +180,7 @@ struct Tile: View {
                     Spacer(minLength: 0)
                     Image(systemName: icon).font(.system(size: 26)).foregroundStyle(tint)
                     Text(title).font(.system(size: 14, weight: .semibold))
+                        .lineLimit(1).minimumScaleFactor(0.8)
                     Text(value).font(.system(size: 13)).foregroundStyle(Theme.dim)
                         .lineLimit(1).minimumScaleFactor(0.7).monospacedDigit()
                     Spacer(minLength: 0)
@@ -241,7 +243,7 @@ struct Ring: View {
     }
 }
 
-// MARK: - Clean Up window
+// MARK: - Cache Crusher window
 
 struct CleanerView: View {
     @EnvironmentObject var disk: DiskCleaner
@@ -250,7 +252,7 @@ struct CleanerView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Clean Up").font(.system(size: 26, weight: .bold))
+                    Text("Cache Crusher").font(.system(size: 26, weight: .bold))
                     Text("Tick what to clean. Nothing is removed until you confirm.")
                         .font(.callout).foregroundStyle(Theme.dim)
                 }
@@ -347,14 +349,14 @@ private struct CategoryRow: View {
     }
 }
 
-// MARK: - Memory window
+// MARK: - RAM Rinse window
 
 struct MemoryDetailView: View {
     @EnvironmentObject var system: SystemMonitor
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Memory").font(.system(size: 26, weight: .bold))
+            Text("RAM Rinse").font(.system(size: 26, weight: .bold))
 
             HStack(spacing: 22) {
                 ZStack {
