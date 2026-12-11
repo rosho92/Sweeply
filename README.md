@@ -15,14 +15,44 @@
   macOS 13 or later · Apple silicon and Intel · <a href="#install">How to install</a>
 </p>
 
-## Four tools, one menu bar icon
+<p align="center">
+  <img src="docs/main-panel.png" alt="Sweeply's main panel, with free disk space, junk, Trash, memory, startup items and the busiest apps" width="640">
+</p>
 
-| | |
-| :-- | :-- |
-| **Drive Diver** | Draws your whole disk as rings, so you can see what's big and click into it. |
-| **Cache Crusher** | Finds app caches, old logs, Trash, and Xcode, Simulator and npm leftovers, and shows how much space each one takes. |
-| **RAM Rinse** | Shows what's using your memory and lets you quit heavy apps. |
-| **Launch Lineup** | Shows what launches with your Mac. |
+## Drive Diver: see where your space went
+
+Your whole disk, drawn as rings. The bigger the slice, the more space it takes. Click a slice to look inside, and move what you don't need to the Trash.
+
+<p align="center">
+  <img src="docs/drive-diver.png" alt="Drive Diver showing a whole disk as colored rings, with a list of folders and their sizes" width="820">
+</p>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+## Cache Crusher
+
+Finds app caches, old logs, Trash, and Xcode, Simulator and npm leftovers. You see how much space each one takes, and nothing goes until you confirm.
+
+<img src="docs/cache-crusher.png" alt="Cache Crusher listing app caches, logs, Trash and developer leftovers with checkboxes">
+
+</td>
+<td width="50%" valign="top">
+
+## RAM Rinse
+
+Shows how your memory is being used and which apps use the most. Quit a heavy one with a click.
+
+<img src="docs/ram-rinse.png" alt="RAM Rinse showing memory in use, memory pressure and the apps using the most memory">
+
+</td>
+</tr>
+</table>
+
+**Launch Lineup**, in the main panel, shows what starts with your Mac and takes you to the setting to change it.
+
+<sub>Some app names in these screenshots are covered for privacy.</sub>
 
 ## Your data stays on your Mac
 
