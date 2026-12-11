@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+*.app
+*.zip
+Backup*/
+Previous version*/
+
+# Never commit signing material
+*.p12
+*.pem
+*.key
+*.cer
+*.mobileprovision
