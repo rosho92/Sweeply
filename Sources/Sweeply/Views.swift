@@ -158,6 +158,7 @@ struct DashboardView: View {
     }
 
     private func openMap() {
+        map.windowOpened()   // show the saved map at once and refresh it, even when the window is reused
         Windows.show("map", title: "Sweeply Drive Diver", size: CGSize(width: 1040, height: 680)) {
             DiskMapView().environmentObject(map)
         }

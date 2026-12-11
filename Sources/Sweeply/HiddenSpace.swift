@@ -4,7 +4,7 @@ import AppKit
 /// What sits in the disk space macOS uses but doesn't show as files.
 /// No app can open this space; Sweeply can only measure it and, for local
 /// Time Machine snapshots, ask macOS to delete them.
-struct HiddenSpaceInfo: Sendable {
+struct HiddenSpaceInfo: Sendable, Codable {
     var snapshotCount = 0
     var swapBytes: Int64 = 0
     var purgeableBytes: Int64 = 0
