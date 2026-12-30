@@ -22,8 +22,12 @@ struct SweeplyApp: App {
             print("Launch at login: \(item.isEnabled ? "on" : "off")")
             exit(item.isEnabled == args.contains("--register-login") ? 0 : 1)
         }
-        // Once the app is up, offer to set up Full Disk Access if it's off.
-        DispatchQueue.main.async { AccessPrompt.showIfNeeded() }
+        // Once the app is up, start the daily update check, then offer to set
+        // up Full Disk Access if it's off.
+        DispatchQueue.main.async {
+            UpdateChecker.shared.start()
+            AccessPrompt.showIfNeeded()
+        }
     }
 
     var body: some Scene {

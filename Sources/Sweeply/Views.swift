@@ -9,6 +9,7 @@ struct DashboardView: View {
     @EnvironmentObject var startup: StartupItems
     @EnvironmentObject var map: DiskMap
     @StateObject private var loginItem = LoginItem()
+    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         VStack(spacing: 12) {
@@ -35,6 +36,11 @@ struct DashboardView: View {
                 Button("Cache Crusher…") { openCleaner() }.buttonStyle(PrimaryButtonStyle())
                 HStack {
                     Text("Sweeply").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.dim)
+                    if let version = updates.newVersion {
+                        Button("Get \(version)") { updates.openDownloadPage() }
+                            .buttonStyle(OutlineButtonStyle())
+                            .help("Sweeply \(version) is available. Opens the download page.")
+                    }
                     Spacer()
                     Menu {
                         Button("Drive Diver…") { openMap() }
@@ -44,6 +50,12 @@ struct DashboardView: View {
                         Toggle("Launch at Login", isOn: Binding(
                             get: { loginItem.isEnabled },
                             set: { loginItem.set($0) }))
+                        Divider()
+                        Button(updates.isChecking ? "Checking for Updates…" : "Check for Updates…") { updates.checkNow() }
+                            .disabled(updates.isChecking)
+                        Toggle("Check for Updates Automatically", isOn: Binding(
+                            get: { updates.isAutomatic },
+                            set: { updates.setAutomatic($0) }))
                         Divider()
                         Button("Quit Sweeply") { NSApp.terminate(nil) }
                     } label: {
