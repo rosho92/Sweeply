@@ -56,7 +56,9 @@ Shows how your memory is being used and which apps use the most. Quit a heavy on
 
 ## Your data stays on your Mac
 
-Sweeply runs entirely on your Mac and never sends your data anywhere. It has no account, ads, tracking or update checks, and its code makes no internet connections at all. What it finds on your disk is only shown to you.
+Sweeply runs entirely on your Mac and never sends your data anywhere. It has no account, ads or tracking. What it finds on your disk is only shown to you.
+
+It makes one internet connection: once a day it asks GitHub for the number of the latest Sweeply release, so it can tell you when there's a new one. Nothing about you, your Mac or your files is in that request, though GitHub sees your IP address, as any website does. To stop it, turn off **Check for Updates Automatically** in the gear menu.
 
 If Drive Diver saves your last map so it can open faster, that file stays on your Mac too. It's in `~/Library/Application Support/Sweeply/`, it includes file and folder names, and you can delete it any time.
 
@@ -77,6 +79,16 @@ You only do this once. On macOS 14 and earlier, you can also Control-click Sweep
 Only override this warning for apps you trust. If you'd rather not, you can read the code here and [build it yourself](#build-from-source).
 
 **Can't find it?** Sweeply has no Dock icon. Look for the sparkles icon in the menu bar. On a MacBook with a notch, a crowded menu bar can hide it. If it isn't running, open it again from Applications.
+
+## Update
+
+When there's a new version, a **Get** button with its number appears at the bottom of Sweeply's panel. You can also look any time with **Check for Updates…** in the gear menu. Sweeply never downloads or installs anything by itself.
+
+1. Click **Get** and download **Sweeply.zip** from the page that opens.
+2. Quit Sweeply from its gear menu.
+3. Unpack the zip and drag the new **Sweeply** into **Applications**, replacing the old one. macOS may ask you to click **Open Anyway** again.
+
+Versions 0.3 and earlier don't check for updates, so get the next one from the [latest release](https://github.com/rosho92/Sweeply/releases/latest).
 
 ## What it deletes, and what it doesn't
 
